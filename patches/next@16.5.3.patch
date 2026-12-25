@@ -1,0 +1,16 @@
+diff --git a/dist/compiled/@next/font/dist/google/loader.js b/dist/compiled/@next/font/dist/google/loader.js
+index 671f0d7a64ac9777a90b376b998a3b2a6f311e2c..7970b4576555ae3a5840b55b3d9f619156a412b1 100644
+--- a/dist/compiled/@next/font/dist/google/loader.js
++++ b/dist/compiled/@next/font/dist/google/loader.js
+@@ -119,6 +119,11 @@ const nextFontGoogleFontLoader = async ({ functionName, data, emitFontFile, isDe
+             if (fontFileBuffer == null) {
+                 (0, next_font_error_1.nextFontError)(`Failed to fetch \`${fontFamily}\` from Google Fonts.`);
+             }
++            // Extensionless Google responses must be WOFF2 bytes, not an HTML error with a CSS format hint.
++            if (!/\.(woff|woff2|eot|ttf|otf)$/i.test(googleFontFileUrl.split(/[?#]/, 1)[0]) &&
++                (ext !== 'woff2' || fontFileBuffer.subarray(0, 4).toString() !== 'wOF2')) {
++                throw new Error('Unsupported Google font response format');
++            }
+             // Emit font file to .next/static/media
+             const selfHostedFileUrl = emitFontFile(fontFileBuffer, ext, preloadFontFile, !!adjustFontFallbackMetrics);
+             return {

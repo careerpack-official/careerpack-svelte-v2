@@ -2,4 +2,4 @@ packages:
   - frontend
 
 patchedDependencies:
-  next@15.5.27: patches/next@15.5.27.patch
+  next@16.5.3: patches/next@16.5.3.patch
