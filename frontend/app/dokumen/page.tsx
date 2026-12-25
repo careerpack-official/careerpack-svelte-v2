@@ -198,8 +198,17 @@ export default async function DokumenIndexPage() {
                         <dd>{guide.documentCount} dokumen</dd>
                       </div>
                       <div>
-                        <dt className="sr-only">Dokumen wajib</dt>
-                        <dd>{guide.requiredCount} wajib</dd>
+                        {guide.country === "JP" && guide.slug === "jepang" ? (
+                          <>
+                            <dt className="sr-only">Persyaratan</dt>
+                            <dd>Sesuai jalur visa</dd>
+                          </>
+                        ) : (
+                          <>
+                            <dt className="sr-only">Dokumen wajib</dt>
+                            <dd>{guide.requiredCount} wajib</dd>
+                          </>
+                        )}
                       </div>
                     </dl>
 
