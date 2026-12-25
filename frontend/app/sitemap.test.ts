@@ -87,6 +87,18 @@ describe("sitemap", () => {
     ]);
   });
 
+  it("omits lastModified when meaningful content modification dates are unavailable", async () => {
+    stubHappyPath();
+    const full = await sitemap();
+    expect(full.length).toBeGreaterThan(STATIC_URLS.length);
+    expect(full.every((entry) => !("lastModified" in entry))).toBe(true);
+
+    responses.clear();
+    const fallback = await sitemap();
+    expect(fallback.map((entry) => entry.url)).toEqual(STATIC_URLS);
+    expect(fallback.every((entry) => !("lastModified" in entry))).toBe(true);
+  });
+
   it("ranks the content hubs above the legal pages and below the landing page", async () => {
     stubHappyPath();
     const byUrl = new Map((await sitemap()).map((e) => [e.url, e]));
