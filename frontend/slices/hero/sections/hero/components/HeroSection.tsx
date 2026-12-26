@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CheckCircle2, Play } from "lucide-react";
+import { ArrowDown, ArrowRight, Play } from "lucide-react";
 
 import { ParangPattern } from "@/shared/components/decor/ParangPattern";
 import { HoverBorderGradient, Spotlight } from "@/shared/components/ui/aceternity";
@@ -16,7 +16,6 @@ import {
   HEADLINE_HIGHLIGHT,
   HEADLINE_PREFIX,
   LEAD_PARAGRAPH,
-  TRUST_POINTS,
 } from "../constants/hero.constants";
 import { useHeroActions } from "../hooks/useHeroActions";
 import { HeroCardDeck } from "./HeroCardDeck";
@@ -64,8 +63,8 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
         <Spotlight className="-top-40 left-0 md:-top-24 md:left-52" />
       </div>
 
-      <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-        <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+      <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8 lg:py-24">
+        <div className="grid items-center gap-6 lg:grid-cols-2 lg:gap-16">
           {/* Left column.
               Deliberately NOT `.animate-on-scroll opacity-0`, unlike Showcase /
               Toolkit / Cta below. This block is above the fold by construction,
@@ -75,76 +74,58 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
               stayed invisible until the whole route bundle hydrated. The page
               painted a header, a batik wash and an illustration next to an empty
               column. Scroll-reveal is for content the user scrolls to. */}
-          <div className="space-y-8">
-            {/* `text-balance` is applied and verified in the served CSS, but it
-                does NOT change this headline at desktop width — "untuk" still
-                lands alone on line 3, because with words this long that IS the
-                balanced wrap. Kept anyway: Google Translate replaces this text
-                wholesale with 12 different languages of wildly different length,
-                and balance is what keeps those from wrapping badly. Do not
-                force the Indonesian wrap with a non-breaking space — "Karir
-                Impian." carries the highlight underline and must not split. */}
-            <h1 className="font-display text-balance text-5xl font-extrabold leading-[0.96] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
+          <div className="min-w-0 space-y-5 [overflow-wrap:anywhere]">
+            <h1 className="font-display text-balance text-4xl font-extrabold leading-[1.08] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
               {HEADLINE_PREFIX}
-              <span className="relative inline-block">
+              <span className="relative inline-block max-w-full">
                 <span className="relative z-10">{HEADLINE_HIGHLIGHT}</span>
                 <span aria-hidden className="absolute inset-x-0 bottom-1 -z-0 h-[0.3em] -rotate-1 bg-primary/25" />
               </span>
             </h1>
 
-            <p className="max-w-xl text-lg leading-relaxed text-muted-foreground sm:text-xl">
+            <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
               {LEAD_PARAGRAPH}
             </p>
 
-            {/* See ENGLISH_TAGLINE for why exactly one line, and why it opts out
-                of translation.
-
-                Full `text-muted-foreground`, not a faded variant of it: at /80
-                this rendered as the palest text on the page, so the one line
-                written for readers who cannot read the rest of it was also the
-                hardest to read. Smaller than the Indonesian lead is the right
-                hierarchy; fainter than it is not. */}
-            <p
-              translate="no"
-              className="notranslate max-w-xl text-base leading-relaxed text-muted-foreground"
-            >
-              {ENGLISH_TAGLINE}
-            </p>
-
-            <div className="flex flex-wrap gap-4">
-              {/* The ONE rotating-border element on the landing page. It marks
-                  the single primary action; putting the same ring on the demo
-                  button beside it would cancel the hierarchy it exists to
-                  create. Sizing mirrors `<Button size="lg">` (h-10, px-8,
-                  text-sm) so the pair lines up: h-10 outer minus the 1px ring
-                  the container's `p-px` reserves leaves h-full for the panel. */}
+            <div className="flex flex-wrap items-center gap-3">
               <HoverBorderGradient
                 as="button"
                 type="button"
                 onClick={onGetStarted}
-                containerClassName="h-10 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                containerClassName="min-h-11 max-w-full rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 // `text-primary-foreground`, not `text-white`: several tweakcn
                 // presets ship a pale `--primary` (pastel/mono families), and
                 // white-on-pale made the page's ONE primary CTA unreadable.
-                className="h-full rounded-xl bg-primary px-8 py-0 text-sm text-primary-foreground group-hover/hbg:bg-primary/90"
+                className="min-h-11 min-w-0 rounded-xl bg-primary px-5 py-2 text-sm text-primary-foreground group-hover/hbg:bg-primary/90"
               >
                 {CTA_PRIMARY_LABEL}
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </HoverBorderGradient>
-              <Button size="lg" variant="outline" onClick={handleDemo} disabled={isDemoLoading}>
+              <Button
+                size="lg"
+                variant="outline"
+                className="min-h-11 max-w-full px-5 aria-disabled:cursor-wait aria-disabled:opacity-70 motion-reduce:transform-none lg:h-auto lg:min-h-11 lg:whitespace-normal"
+                // Native disabled drops keyboard focus on a failed demo. Keep
+                // the trigger focusable while preventing duplicate calls.
+                onClick={isDemoLoading ? undefined : handleDemo}
+                aria-disabled={isDemoLoading}
+                aria-busy={isDemoLoading}
+              >
                 <Play className="mr-1 h-5 w-5" aria-hidden />
                 {isDemoLoading ? CTA_DEMO_LOADING_LABEL : CTA_DEMO_LABEL}
               </Button>
+              <a
+                href="#cara-kerja"
+                className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-semibold text-foreground underline underline-offset-4 hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+              >
+                Lihat 5 langkah
+                <ArrowDown className="h-4 w-4 shrink-0" aria-hidden />
+              </a>
             </div>
 
-            <div className="flex flex-wrap gap-x-6 gap-y-2">
-              {TRUST_POINTS.map((label) => (
-                <div key={label} className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden />
-                  {label}
-                </div>
-              ))}
-            </div>
+            <p lang="en" translate="no" className="notranslate text-sm leading-relaxed text-muted-foreground">
+              {ENGLISH_TAGLINE}
+            </p>
           </div>
 
           {/* Right column — the interactive product deck. No
@@ -152,7 +133,12 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
               the largest thing above the fold and must not wait on an
               IntersectionObserver. Its art is inline SVG now, so it costs zero
               network requests and paints with the document. */}
-          <HeroCardDeck onDemo={handleDemo} isDemoLoading={isDemoLoading} />
+          <figure className="min-w-0">
+            <HeroCardDeck onDemo={handleDemo} isDemoLoading={isDemoLoading} />
+            <figcaption className="mx-auto max-w-sm text-center text-sm leading-relaxed text-muted-foreground">
+              Ilustrasi fitur. Pilih kartu untuk mencoba demo dengan data contoh.
+            </figcaption>
+          </figure>
         </div>
       </div>
     </section>

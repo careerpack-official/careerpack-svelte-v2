@@ -153,10 +153,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
+  const isJapanGuide = guide.country === "JP" && guide.slug === "jepang";
   const requiredCount = guide.documents.filter((d) => d.required).length;
   const description =
     guide.description ||
-    `${guide.documents.length} dokumen yang biasa diminta untuk bekerja di ${guide.countryLabel}, ${requiredCount} di antaranya wajib.`;
+    (isJapanGuide
+      ? `${guide.documents.length} referensi dokumen; cek persyaratan sesuai jalur visa dan sektor di ${guide.countryLabel}.`
+      : `${guide.documents.length} dokumen yang biasa diminta untuk bekerja di ${guide.countryLabel}, ${requiredCount} di antaranya wajib.`);
   const title = `Dokumen Kerja di ${guide.countryLabel}`;
   const url = `${SITE_URL}/dokumen/${guide.slug}`;
 
@@ -185,13 +188,16 @@ export default async function CountryGuidePage({ params }: PageProps) {
   const guide = await fetchGuide(slug);
   if (!guide) notFound();
 
+  const isJapanGuide = guide.country === "JP" && guide.slug === "jepang";
   const requiredCount = guide.documents.filter((d) => d.required).length;
   const optionalCount = guide.documents.length - requiredCount;
   const groups = groupByCategory(guide.documents);
   const url = `${SITE_URL}/dokumen/${guide.slug}`;
   const description =
     guide.description ||
-    `${guide.documents.length} dokumen yang biasa diminta untuk bekerja di ${guide.countryLabel}.`;
+    (isJapanGuide
+      ? `${guide.documents.length} referensi dokumen; cek persyaratan sesuai jalur visa dan sektor di ${guide.countryLabel}.`
+      : `${guide.documents.length} dokumen yang biasa diminta untuk bekerja di ${guide.countryLabel}.`);
 
   const articleLd = {
     "@context": "https://schema.org",
@@ -272,10 +278,9 @@ export default async function CountryGuidePage({ params }: PageProps) {
             )}
 
             <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              Berikut daftar berkas yang biasa diminta, dikelompokkan per
-              kategori. Tiap entri mencantumkan instansi penerbit dan masa
-              berlaku bila datanya tersedia, serta ditandai wajib atau
-              tambahan.
+              {isJapanGuide
+                ? "Referensi ini mencakup beberapa jalur visa. Tidak semua dokumen berlaku untuk setiap pemohon. Cek ketentuan jalur, sektor, dan pemberi kerja sebelum mengurus berkas."
+                : "Berikut daftar berkas yang biasa diminta, dikelompokkan per kategori. Tiap entri mencantumkan instansi penerbit dan masa berlaku bila datanya tersedia, serta ditandai wajib atau tambahan."}
             </p>
 
             <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-3">
@@ -287,22 +292,26 @@ export default async function CountryGuidePage({ params }: PageProps) {
                   {guide.documents.length}
                 </dd>
               </div>
-              <div>
-                <dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
-                  Wajib
-                </dt>
-                <dd className="font-display text-2xl font-semibold text-brand">
-                  {requiredCount}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
-                  Tambahan
-                </dt>
-                <dd className="font-display text-2xl font-semibold">
-                  {optionalCount}
-                </dd>
-              </div>
+              {!isJapanGuide && (
+                <>
+                  <div>
+                    <dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
+                      Wajib
+                    </dt>
+                    <dd className="font-display text-2xl font-semibold text-brand">
+                      {requiredCount}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
+                      Tambahan
+                    </dt>
+                    <dd className="font-display text-2xl font-semibold">
+                      {optionalCount}
+                    </dd>
+                  </div>
+                </>
+              )}
               <div>
                 <dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
                   Kategori
@@ -337,7 +346,7 @@ export default async function CountryGuidePage({ params }: PageProps) {
                 <div className="mt-3 border-t border-warning/20 pt-3 text-sm text-foreground/80">
                   {guide.lastVerified && (
                     <p>
-                      Data pada halaman ini diverifikasi terakhir pada{" "}
+                      {isJapanGuide ? "Tanggal verifikasi template sebelumnya: " : "Data pada halaman ini diverifikasi terakhir pada "}
                       <span className="font-medium text-foreground">
                         {new Date(guide.lastVerified).toLocaleDateString("id-ID", {
                           day: "numeric",
@@ -411,8 +420,8 @@ export default async function CountryGuidePage({ params }: PageProps) {
                     {categoryLabel(group.category)}
                   </h2>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {group.documents.length} dokumen ·{" "}
-                    {group.documents.filter((d) => d.required).length} wajib
+                    {group.documents.length} dokumen
+                    {!isJapanGuide && (<> · {group.documents.filter((d) => d.required).length} wajib</>)}
                   </p>
                 </header>
 
@@ -421,7 +430,7 @@ export default async function CountryGuidePage({ params }: PageProps) {
                     <li
                       key={doc.id}
                       className={
-                        doc.required
+                        !isJapanGuide && doc.required
                           ? "rounded-2xl border border-brand/25 bg-card p-5"
                           : "rounded-2xl border border-dashed border-border bg-card/50 p-5"
                       }
@@ -430,7 +439,11 @@ export default async function CountryGuidePage({ params }: PageProps) {
                         <h3 className="font-display text-lg font-semibold leading-snug">
                           {doc.title}
                         </h3>
-                        {doc.required ? (
+                        {isJapanGuide ? (
+                          <Badge variant="outline" className="text-muted-foreground">
+                            Cek persyaratan jalur
+                          </Badge>
+                        ) : doc.required ? (
                           <Badge className="gap-1 border border-brand/30 bg-brand-muted text-brand-muted-foreground">
                             <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
                             Wajib
@@ -511,12 +524,12 @@ export default async function CountryGuidePage({ params }: PageProps) {
         <section className="border-t border-border bg-muted">
           <div className="mx-auto max-w-4xl px-4 py-14 text-center sm:px-6 lg:px-8">
             <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
-              Jadikan ini ceklis pribadi Anda
+              {isJapanGuide ? "Kelola ceklis pribadi Anda" : "Jadikan ini ceklis pribadi Anda"}
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Buat akun gratis, pilih {guide.countryLabel} sebagai negara
-              tujuan, lalu centang tiap berkas sambil menyimpan catatan dan
-              tanggal kedaluwarsanya.
+              {isJapanGuide
+                ? "Buat akun gratis dan kelola catatan serta tanggal dokumen pribadi. Pilih persyaratan yang sesuai jalur Anda; daftar ini bukan penetapan kewajiban imigrasi."
+                : <>Buat akun gratis, pilih {guide.countryLabel} sebagai negara tujuan, lalu centang tiap berkas sambil menyimpan catatan dan tanggal kedaluwarsanya.</>}
             </p>
             <Button
               asChild
