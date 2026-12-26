@@ -2,7 +2,7 @@
 # Multi-stage build for Next.js (pnpm monorepo)
 # Frontend workspace: frontend (careerpack-frontend)
 
-ARG NODE_VERSION=20-alpine
+ARG NODE_VERSION=22-alpine
 
 # ---------- deps ----------
 FROM node:${NODE_VERSION} AS deps
@@ -12,6 +12,7 @@ WORKDIR /app
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY frontend/package.json ./frontend/
+COPY patches/ ./patches/
 
 RUN pnpm install --frozen-lockfile --prefer-offline
 
