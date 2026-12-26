@@ -431,6 +431,15 @@ html.theme-transition *::after {
   color: transparent;
 }
 
+/* Match useUIPrefs' compact default before hydration so an early jump to
+   the career guide keeps step one below the sticky header. A saved scale
+   still wins via the provider's inline custom property. */
+@media (scripting: enabled) {
+  :root:has(#cara-kerja) {
+    --font-scale: 0.92;
+  }
+}
+
 html {
   font-size: calc(16px * var(--font-scale));
 }

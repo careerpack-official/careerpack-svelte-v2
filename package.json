@@ -42,17 +42,17 @@
     ]
   },
   "devDependencies": {
-    "@convex-dev/auth": "^0.0.90",
+    "@convex-dev/auth": "0.0.100",
     "@types/node": "^24.10.13",
-    "@vitest/coverage-v8": "^4.1.4",
-    "convex": "^1.31.7",
+    "@vitest/coverage-v8": "^4.1.12",
+    "convex": "^1.51.2",
     "convex-test": "^0.0.53",
     "lint-staged": "^16.4.0",
-    "sharp": "^0.34.5",
+    "sharp": "^0.35.6",
     "simple-git-hooks": "^2.13.1",
-    "vitest": "^4.1.4"
+    "vitest": "^4.1.12"
   },
   "dependencies": {
-    "@auth/core": "^0.37.4"
+    "@auth/core": "0.41.3"
   }
 }

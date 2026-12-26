@@ -1,3 +1,4 @@
+import { JP_DOCS } from "../_seeds/documents/jp";
 import { mutation, query, internalMutation } from "../_generated/server";
 import { v } from "convex/values";
 import { requireAdmin } from "../_shared/auth";
@@ -467,5 +468,53 @@ export const adminGetSeedStats = query({
         documentTemplates: DOCUMENT_SEED_BY_COUNTRY.length,
       },
     };
+  },
+});
+
+// One-shot JP correction. Pin the complete system template on both sides so
+// future seed edits, unexpected metadata and mixed versions cannot be applied.
+const JP_BEFORE = "343c0d2310adc1c105423c99732a90bdfb4dcb608734fa885941e9b6302480c1";
+const JP_AFTER = "a931b4c8ed367bfab64ec3a25fe9ee718fba8508dac1bad25ce0988bef5cc706";
+const JP_CORRECTIONS = ["jp-ssw-cert", "jp-jlpt-n4", "jp-cert-of-eligibility", "jp-passport"];
+
+async function templateHash(value: unknown) {
+  const json = JSON.stringify(value, (_, item) =>
+    item && typeof item === "object" && !Array.isArray(item)
+      ? Object.fromEntries(Object.keys(item).sort().map(k => [k, item[k]]))
+      : item,
+  );
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(json));
+  return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join("");
+}
+
+export const refreshJapanMaster = internalMutation({
+  args: { dryRun: v.boolean(), expectedRowHash: v.optional(v.string()) },
+  handler: async (ctx, { dryRun, expectedRowHash }) => {
+    const rows = await ctx.db.query("documentTemplates")
+      .withIndex("by_country", q => q.eq("country", "JP")).take(2);
+    if (rows.length !== 1 || !rows[0].isSystem) throw new Error("Expected one system JP template");
+    const { _id, _creationTime, ...current } = rows[0];
+    const rowHash = await templateHash({ _id, _creationTime });
+    if (!dryRun && expectedRowHash !== rowHash) throw new Error("JP preflight mismatch");
+    const before = await templateHash(current);
+    if (before !== JP_BEFORE && before !== JP_AFTER) throw new Error("JP template drift");
+    const ids = current.documents.map(d => d.id);
+    if (ids.length !== 11 || new Set(ids).size !== 11 || !JP_CORRECTIONS.every(id => ids.includes(id))) {
+      throw new Error("Invalid JP document set");
+    }
+    const documents = current.documents.map(doc => {
+      if (!JP_CORRECTIONS.includes(doc.id)) return doc;
+      const corrected = JP_DOCS.documents.find(d => d.id === doc.id);
+      if (!corrected || corrected.category !== doc.category || corrected.required !== doc.required ||
+          corrected.subcategory !== doc.subcategory) throw new Error("JP document identity drift");
+      return corrected;
+    });
+    const patch = { documents, description: JP_DOCS.description, sources: JP_DOCS.sources };
+    const after = await templateHash({ ...current, ...patch });
+    if (after !== JP_AFTER) throw new Error("Unexpected JP result");
+    const changedIds = before === after ? [] : JP_CORRECTIONS;
+    const write = !dryRun && changedIds.length > 0;
+    if (write) await ctx.db.patch(_id, patch);
+    return { dryRun, rowHash, before, after, count: ids.length, changedIds, writes: write ? 1 : 0 };
   },
 });

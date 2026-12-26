@@ -8,11 +8,11 @@
  * that route is NEVER taken automatically. `extractCv` reports the verdict
  * and the UI asks the user, because the escalation costs them quota.
  *
- * `assessExtraction` and `normalizeExtractedText` are pure and unit-tested;
- * everything below them needs a canvas and is verified by hand.
+ * Parser tests use real PDF bytes. Canvas output is exercised in a browser.
  */
 
-import { convertImageToWebP, isConvertibleImage, MAX_EDGE } from "./imageConvert";
+import type { PDFDocumentProxy } from "pdfjs-dist";
+import { convertImageToWebP, isConvertibleImage, MAX_DOC_BYTES, MAX_EDGE } from "./imageConvert";
 
 /** A4 at 1400 px on the long edge is ~169 DPI, over the ~150 DPI floor where
  *  text OCR starts failing. */
@@ -87,24 +87,32 @@ const PDF_ASSETS = {
 } as const;
 
 /**
- * Lazy-load pdfjs-dist on first use. The legacy build is Node + browser
- * compatible, so it stays out of the main bundle until somebody actually
- * imports a CV.
+ * Parse local bytes only. PDF.js scripting is a viewer feature, not a
+ * getDocument option. Keep both consumers on the display API without a
+ * viewer, scripting manager or interactive DOM annotation layer.
  */
-async function loadPdfjs() {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore — pdfjs-dist legacy build lacks DT for this entry point.
+async function withPdf<T>(
+  file: File,
+  read: (doc: PDFDocumentProxy) => Promise<T>,
+): Promise<T> {
+  if (file.size === 0) throw new Error("File kosong");
+  if (file.size > MAX_DOC_BYTES) throw new Error("Dokumen terlalu besar (maks 50 MB)");
+
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  if (!pdfjs.GlobalWorkerOptions.workerSrc) {
-    // Same origin, copied out of node_modules by scripts/copy-pdf-worker.mjs.
-    // This was a jsdelivr URL, which the CSP blocks: script-src enumerates the
-    // allowed hosts and jsdelivr is not among them, and with no worker-src
-    // directive the browser falls back to script-src. Every PDF upload in
-    // production therefore produced zero text and fell through to the
-    // scanned-image branch.
-    pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+  if (typeof window !== "undefined") {
+    // The build copies the matching worker to our origin. Version its cache key.
+    pdfjs.GlobalWorkerOptions.workerSrc = `/pdf.worker.min.mjs?v=${pdfjs.version}`;
   }
-  return pdfjs;
+  const task = pdfjs.getDocument({
+    data: await file.arrayBuffer(),
+    ...PDF_ASSETS,
+    enableXfa: false,
+  });
+  try {
+    return await read(await task.promise);
+  } finally {
+    await task.destroy();
+  }
 }
 
 function itemText(item: unknown): string {
@@ -120,18 +128,17 @@ async function readPdfText(
   file: File,
   onProgress?: (page: number, total: number) => void,
 ): Promise<{ text: string; pageCount: number }> {
-  const arrayBuffer = await file.arrayBuffer();
-  const pdfjs = await loadPdfjs();
-  const doc = await pdfjs.getDocument({ data: arrayBuffer, ...PDF_ASSETS }).promise;
-  const total = Math.min(doc.numPages, TEXT_MAX_PAGES);
-  const pages: string[] = [];
-  for (let p = 1; p <= total; p++) {
-    onProgress?.(p, total);
-    const page = await doc.getPage(p);
-    const content = await page.getTextContent();
-    pages.push(content.items.map(itemText).join(""));
-  }
-  return { text: normalizeExtractedText(pages.join("\n\n")), pageCount: total };
+  return withPdf(file, async (doc) => {
+    const total = Math.min(doc.numPages, TEXT_MAX_PAGES);
+    const pages: string[] = [];
+    for (let p = 1; p <= total; p++) {
+      onProgress?.(p, total);
+      const page = await doc.getPage(p);
+      const content = await page.getTextContent();
+      pages.push(content.items.map(itemText).join(""));
+    }
+    return { text: normalizeExtractedText(pages.join("\n\n")), pageCount: total };
+  });
 }
 
 /** Text layer of a PDF, line structure preserved. Empty when the PDF is a
@@ -152,36 +159,36 @@ export async function rasterizePdfPages(
   file: File,
   onProgress?: (page: number, total: number) => void,
 ): Promise<string[]> {
-  const arrayBuffer = await file.arrayBuffer();
-  const pdfjs = await loadPdfjs();
-  const doc = await pdfjs.getDocument({ data: arrayBuffer, ...PDF_ASSETS }).promise;
-  const total = Math.min(doc.numPages, OCR_MAX_PAGES);
-  const pages: string[] = [];
+  return withPdf(file, async (doc) => {
+    const total = Math.min(doc.numPages, OCR_MAX_PAGES);
+    const pages: string[] = [];
 
-  for (let p = 1; p <= total; p++) {
-    onProgress?.(p, total);
-    const page = await doc.getPage(p);
-    const base = page.getViewport({ scale: 1 });
-    const viewport = page.getViewport({
-      scale: Math.min(OCR_MAX_EDGE / Math.max(base.width, base.height), 4),
-    });
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(viewport.width);
-    canvas.height = Math.round(viewport.height);
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Canvas tidak tersedia di browser ini");
-    await page.render({ canvasContext: ctx, canvas, viewport }).promise;
-    pages.push(canvas.toDataURL("image/webp", OCR_QUALITY));
-    // Release the backing store immediately — three A4 canvases at 1400 px
-    // is ~33 MB of RGBA that a mid-range phone will not spare.
-    canvas.width = 0;
-    canvas.height = 0;
-  }
+    for (let p = 1; p <= total; p++) {
+      onProgress?.(p, total);
+      const page = await doc.getPage(p);
+      const base = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({
+        scale: Math.min(OCR_MAX_EDGE / Math.max(base.width, base.height), 4),
+      });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(viewport.width);
+      canvas.height = Math.round(viewport.height);
+      try {
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Canvas tidak tersedia di browser ini");
+        await page.render({ canvasContext: ctx, canvas, viewport }).promise;
+        pages.push(canvas.toDataURL("image/webp", OCR_QUALITY));
+      } finally {
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+    }
 
-  while (pages.length > 1 && pages.join("").length > OCR_MAX_TOTAL_B64) {
-    pages.pop();
-  }
-  return pages;
+    while (pages.length > 1 && pages.join("").length > OCR_MAX_TOTAL_B64) {
+      pages.pop();
+    }
+    return pages;
+  });
 }
 
 export async function fileToDataUrl(file: Blob): Promise<string> {

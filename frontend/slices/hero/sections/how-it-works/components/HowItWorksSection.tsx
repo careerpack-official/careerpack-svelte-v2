@@ -1,87 +1,153 @@
-import { FileText, ListChecks, Route, Table2 } from "lucide-react";
-import type { ComponentType } from "react";
+import Link from "next/link";
+import {
+  ArrowRight, BriefcaseBusiness, ChevronDown, FileText, ListChecks, LockKeyhole, Map, Wallet,
+} from "lucide-react";
+import { ROUTES, isDashboardRoute, loginRedirect } from "@/shared/lib/routes";
+import { Button } from "@/shared/components/ui/button";
 
-/**
- * Server Component — plain prose, no client runtime.
- *
- * Deliberately NOT using `useScrollReveal` / `.animate-on-scroll opacity-0`
- * like the sections above it. That pattern keeps text at `opacity: 0` until an
- * IntersectionObserver fires inside a hydrated client bundle, which is fine for
- * decoration and wrong for the only substantial copy on the page. Everything
- * here must be readable in the served HTML.
- */
-interface Step {
-  Icon: ComponentType<{ className?: string }>;
-  title: string;
-  body: string;
+const { cv, roadmap, matcher, applications, interview, calculator, checklist } = ROUTES.dashboard;
+
+const steps = [
+  {
+    id: "cv",
+    Icon: FileText,
+    title: "Susun CV untuk posisi tujuan",
+    body: "Tuliskan pengalaman yang relevan, periksa pratinjau, lalu unduh CV dalam format PDF.",
+    actions: [{ label: "Buat CV", href: cv }],
+  },
+  {
+    id: "skills",
+    Icon: Map,
+    title: "Pilih keterampilan untuk dipelajari",
+    body: "Bandingkan isi CV dengan kebutuhan posisi. Pilih satu keterampilan yang masih perlu dilatih.",
+    actions: [
+      { label: "Lihat jalur belajar", href: "/roadmap" },
+      { label: "Buka rencana saya", href: roadmap },
+    ],
+  },
+  {
+    id: "applications",
+    Icon: BriefcaseBusiness,
+    title: "Cari lowongan dan kelola lamaran",
+    body: "Cocokkan lowongan dengan CV. Setelah melamar, catat statusnya dan latih jawaban wawancara.",
+    actions: [
+      { label: "Cari lowongan", href: matcher },
+      { label: "Lacak lamaran", href: applications },
+      { label: "Latihan wawancara", href: interview },
+    ],
+  },
+  {
+    id: "budget",
+    Icon: Wallet,
+    title: "Hitung sisa gaji di kota tujuan",
+    body: "Bandingkan kisaran gaji dan biaya hidup antarkota. Masukkan pengeluaran Anda untuk menyusun anggaran dan menentukan target tabungan.",
+    actions: [{ label: "Buka kalkulator", href: calculator }],
+  },
+  {
+    id: "documents",
+    Icon: ListChecks,
+    title: "Siapkan dokumen sesuai negara",
+    body: "Baca panduan negara tujuan. Periksa syarat izin di sumber resmi sebelum menyusun ceklis pribadi.",
+    actions: [
+      { label: "Pilih negara", href: "/dokumen" },
+      { label: "Buka ceklis saya", href: checklist },
+    ],
+  },
+] as const;
+
+// Native disclosure keeps this example usable before hydration. No personal
+// inputs or market rates. The calculator itself stays behind the existing login.
+function BudgetExample() {
+  return (
+    <details className="group mt-2 max-w-md rounded-xl border border-border bg-muted/40">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+        Contoh anggaran bulanan
+        <ChevronDown aria-hidden className="size-4 shrink-0 group-open:rotate-180" />
+      </summary>
+      <div className="px-4 pb-4 text-sm">
+        <p className="mb-3 text-muted-foreground">Angka ilustrasi. Gunakan gaji bersih dan pengeluaran Anda sendiri saat menghitung.</p>
+        <dl className="space-y-2 tabular-nums">
+          <div className="flex flex-wrap justify-between gap-x-3">
+            <dt>Gaji bersih</dt><dd>Rp8.000.000</dd>
+          </div>
+          <div className="flex flex-wrap justify-between gap-x-3">
+            <dt>Biaya hidup</dt><dd>− Rp6.000.000</dd>
+          </div>
+          <div className="flex flex-wrap justify-between gap-x-3 border-t border-border pt-2 font-semibold">
+            <dt>Sisa untuk ditabung</dt><dd>Rp2.000.000</dd>
+          </div>
+        </dl>
+      </div>
+    </details>
+  );
 }
 
-const STEPS: Step[] = [
-  {
-    Icon: FileText,
-    title: "Susun CV yang terbaca mesin",
-    body: "Isi data diri, pengalaman, pendidikan, keterampilan, dan proyek satu per satu di editor terstruktur. Preview langsung menunjukkan hasilnya dalam tiga template — modern, klasik, minimal — skor kelengkapan menandai bagian yang masih kosong, dan hasil akhirnya diekspor ke PDF. Pilih format internasional tanpa foto agar lolos pembacaan ATS, atau format nasional dengan pasfoto untuk lowongan di Indonesia.",
-  },
-  {
-    Icon: Table2,
-    title: "Lacak setiap lamaran",
-    body: "Setiap lowongan yang Anda kirimi masuk ke satu papan dengan status yang jelas: terkirim, screening, wawancara, penawaran, diterima, atau ditolak. Lihat sebagai tabel atau papan Kanban, simpan catatan dan tanggal wawancara, lalu tambahkan agendanya ke kalender karier supaya pengingat datang sebelum harinya — bukan sesudah.",
-  },
-  {
-    Icon: ListChecks,
-    title: "Lengkapi dokumen sebelum diminta",
-    body: "Ceklis dokumen memisahkan berkas untuk kerja di Indonesia dan berkas untuk kerja di luar negeri. Tiap item punya penanda wajib atau opsional, catatan pribadi, dan tanggal kedaluwarsa — supaya paspor yang tinggal empat bulan ketahuan sekarang, bukan seminggu sebelum berangkat. Lembaga penerbitnya bisa dilihat di panduan dokumen per negara sebelum ceklisnya Anda impor.",
-  },
-  {
-    Icon: Route,
-    title: "Kejar skill yang masih kurang",
-    body: "Roadmap skill memecah satu jalur karier menjadi langkah berurutan, lengkap dengan perkiraan jam belajar dan sumber belajarnya. Tandai yang sudah dikuasai, dan sisanya berubah menjadi daftar kerja yang konkret. Menjelang hari wawancara, latihan wawancara memberi Anda bank pertanyaan berbahasa Indonesia yang bisa disaring per kategori, masing-masing dengan contoh jawaban dan tips, plus timer per pertanyaan. Di akhir sesi Anda melihat berapa persen pertanyaan yang sudah Anda jawab — bukan nilai kualitas.",
-  },
-];
+function StepLink({ href, label }: { href: string; label: string }) {
+  const needsAccount = isDashboardRoute(href);
+  const primary = href === cv;
+  const link = (
+    <Link
+      href={needsAccount ? loginRedirect(href) : href}
+      prefetch={false}
+      className={primary ? undefined : "inline-flex min-h-11 max-w-full items-center gap-2 rounded-md text-sm font-semibold text-primary underline underline-offset-4 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"}
+    >
+      <span className="min-w-0">{label}</span>
+      {needsAccount ? (
+        <>
+          <LockKeyhole className="size-4 shrink-0" aria-hidden />
+          <span className="sr-only"> (perlu masuk)</span>
+        </>
+      ) : <ArrowRight className="size-4 shrink-0" aria-hidden />}
+    </Link>
+  );
+  if (!primary) return link;
+  return (
+    <Button asChild className="min-h-11 max-w-full motion-reduce:transform-none lg:h-auto lg:min-h-11 lg:whitespace-normal">
+      {link}
+    </Button>
+  );
+}
 
 export function HowItWorksSection() {
   return (
     <section
       id="cara-kerja"
-      className="border-t border-border bg-background py-20 sm:py-24"
+      aria-labelledby="judul-cara-kerja"
+      tabIndex={-1}
+      className="scroll-mt-24 border-t border-border bg-background py-10 [overflow-wrap:anywhere] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:py-16"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="max-w-2xl">
-          <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-            Bagaimana CareerPack bekerja
+      <div className="mx-auto grid max-w-7xl items-start gap-8 px-4 sm:px-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16 lg:px-8">
+        <div className="min-w-0 lg:sticky lg:top-28">
+          <h2 id="judul-cara-kerja" className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+            Mulai dari mana?
           </h2>
-          <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-            Empat langkah, satu akun. Urutannya tidak mengikat — kebanyakan
-            orang mulai dari CV, lalu menambahkan sisanya begitu lamaran pertama
-            terkirim. Semua bagian memakai data yang sama, jadi pengalaman kerja
-            yang Anda tulis sekali langsung dipakai ulang di CV berikutnya, di
-            pemindai ATS, dan di halaman profil publik Anda.
+          <p className="mt-3 max-w-md leading-relaxed text-muted-foreground">
+            Baru mencari kerja? Mulai dengan CV. Jika sudah punya CV, pilih langkah yang Anda perlukan.
+          </p>
+          <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground">
+            <LockKeyhole className="mt-0.5 size-4 shrink-0" aria-hidden />
+            Fitur bertanda gembok memerlukan akun.
           </p>
         </div>
-
-        <ol className="mt-12 grid gap-8 sm:grid-cols-2">
-          {STEPS.map((step, i) => (
-            <li
-              key={step.title}
-              className="rounded-2xl border border-border bg-card p-6 shadow-sm"
-            >
-              <div className="flex items-center gap-3">
-                <span
-                  aria-hidden
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand"
-                >
-                  <step.Icon className="h-5 w-5" />
-                </span>
-                <span className="text-sm font-medium tabular-nums text-muted-foreground">
-                  Langkah {i + 1}
-                </span>
+        <ol className="min-w-0 divide-y divide-border" role="list">
+          {steps.map(({ id, Icon, title, body, actions }, index) => (
+            <li key={id} className="flex items-start gap-3 py-5 first:pt-0 last:pb-0 sm:gap-5">
+              <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-muted text-brand-muted-foreground">
+                <Icon className="size-5" />
+              </span>
+              <div className="min-w-0">
+                <h3 className="font-display text-xl font-semibold leading-snug tracking-tight">
+                  <span className="mr-2 font-sans text-sm font-medium tabular-nums text-muted-foreground">
+                    {index + 1}.
+                  </span>
+                  {title}
+                </h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground sm:text-base">{body}</p>
+                {id === "budget" && <BudgetExample />}
+                <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+                  {actions.map((action) => <StepLink key={action.href} {...action} />)}
+                </div>
               </div>
-              <h3 className="mt-4 font-display text-xl font-semibold tracking-tight text-foreground">
-                {step.title}
-              </h3>
-              <p className="mt-2 leading-relaxed text-muted-foreground">
-                {step.body}
-              </p>
             </li>
           ))}
         </ol>

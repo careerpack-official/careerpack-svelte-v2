@@ -1,6 +1,7 @@
 import { convexAuth } from "@convex-dev/auth/server";
 import { activeUserId as getAuthUserId, AUTH_JWT_DURATION_MS } from "./_shared/authSession";
 import { Password } from "@convex-dev/auth/providers/Password";
+import { ConvexCredentials, type ConvexCredentialsUserConfig } from "@convex-dev/auth/providers/ConvexCredentials";
 import { Anonymous } from "@convex-dev/auth/providers/Anonymous";
 import Google from "@auth/core/providers/google";
 import { internal } from "./_generated/api";
@@ -47,18 +48,32 @@ const passwordProvider = Password<DataModel>({
 
 const anonymousProvider = Anonymous<DataModel>();
 
+// Convex Auth v1 materializes credentials from options. A top-level
+// authorize override is replaced by options.authorize during that step.
+function withSignupLimit(provider: typeof passwordProvider, anonymous: boolean) {
+  const options = (provider as typeof provider & {
+    options?: ConvexCredentialsUserConfig<DataModel>;
+  }).options;
+  if (!options || typeof options.authorize !== "function") {
+    throw new Error("Unsupported Convex Auth credentials provider");
+  }
+  return ConvexCredentials<DataModel>({
+    ...options,
+    async authorize(params, ctx) {
+      if (anonymous || params.flow === "signUp") {
+        await ctx.runMutation(internal.authLimits.checkSignup, {});
+      }
+      return options.authorize(params, ctx);
+    },
+  });
+}
+
 export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
   jwt: { durationMs: AUTH_JWT_DURATION_MS },
   signIn: { maxFailedAttempsPerHour: 10 },
   providers: [
-    { ...passwordProvider, authorize: async (params: Parameters<NonNullable<typeof passwordProvider.authorize>>[0], ctx: Parameters<NonNullable<typeof passwordProvider.authorize>>[1]) => {
-      if (params.flow === "signUp") await ctx.runMutation(internal.authLimits.checkSignup, {});
-      return await passwordProvider.authorize!(params, ctx);
-    } },
-    { ...anonymousProvider, authorize: async (params: Parameters<NonNullable<typeof anonymousProvider.authorize>>[0], ctx: Parameters<NonNullable<typeof anonymousProvider.authorize>>[1]) => {
-      await ctx.runMutation(internal.authLimits.checkSignup, {});
-      return await anonymousProvider.authorize!(params, ctx);
-    } },
+    withSignupLimit(passwordProvider, false),
+    withSignupLimit(anonymousProvider, true),
     // Google OAuth registers ONLY when both creds are set — otherwise a
     // "Continue with Google" click 500s on the callback. Deploys that never
     // set these keep Password + Anonymous untouched. env is read at

@@ -1,10 +1,8 @@
 import path from "path"
-import { fileURLToPath } from "url"
 import { readFileSync, writeFileSync } from "fs"
 import { tmpdir } from "os"
 import type { NextConfig } from "next"
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 /**
  * Resolve the Convex origins (HTTP + WebSocket) from the build-time
