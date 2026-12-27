@@ -60,7 +60,8 @@ server.listen(0, "127.0.0.1");
 await once(server, "listening");
 try {
   const url = "http://127.0.0.1:" + server.address().port;
-  const build = spawn("pnpm", ["run", "build"], {
+  // OpenNext runs the production Next build, then checks the public Worker assets.
+  const build = spawn("pnpm", ["run", "build:cloudflare"], {
     stdio: "inherit",
     env: {
       ...process.env,
@@ -69,7 +70,7 @@ try {
     },
   });
   const [code] = await once(build, "close");
-  assert.equal(code, 0, "Next build failed");
+  assert.equal(code, 0, "Next or Worker build failed");
 } finally {
   server.close();
   server.closeAllConnections();

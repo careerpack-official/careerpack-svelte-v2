@@ -9,9 +9,9 @@
     "prebuild": "node ../scripts/copy-pdf-worker.mjs",
     "predev": "node ../scripts/copy-pdf-worker.mjs",
     "start": "next start",
-    "build:cloudflare": "opennextjs-cloudflare build",
+    "build:cloudflare": "opennextjs-cloudflare build && node ../scripts/check-worker-assets.mjs",
     "preview:cloudflare": "opennextjs-cloudflare preview",
-    "deploy:cloudflare": "opennextjs-cloudflare deploy"
+    "deploy:cloudflare": "node ../scripts/check-worker-assets.mjs && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@convex-dev/auth": "0.0.100",
