@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { pendingNotice, singaporeGuide } from "../singaporeGuide";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -57,6 +58,7 @@ interface GuideSource {
 }
 
 interface CountryGuide {
+  isSystem?: boolean;
   slug: string;
   country: string;
   countryLabel: string;
@@ -120,13 +122,25 @@ function groupByCategory(documents: GuideDocument[]) {
  * run per render, and `ConvexHttpClient` POSTs, which Next's fetch memoization
  * never dedupes. Without it every guide costs two identical round trips.
  */
-const fetchGuide = cache(async (slug: string): Promise<CountryGuide | null> => {
+const fetchGuide = cache(async (slug: string) => {
   const row = await publicContentQuery(
     (client) => client.query(api.documents.queries.getPublicCountryGuide, { slug }),
     null,
   );
   if (!row || !Array.isArray(row.documents)) return null;
-  return row as CountryGuide;
+  const guide = row as CountryGuide;
+  const singapore = singaporeGuide(guide);
+  if (singapore && !singapore.reviewed) {
+    return {
+      ...guide,
+      singapore,
+      documents: singapore.documents,
+      description: pendingNotice,
+      sources: undefined,
+      lastVerified: undefined,
+    };
+  }
+  return { ...guide, singapore };
 });
 
 export async function generateStaticParams(): Promise<{ slug: string }[]> {
@@ -166,6 +180,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title,
     description,
+    ...(guide.singapore?.reviewed === false ? { robots: { index: false, follow: true } } : {}),
     alternates: { canonical: `/dokumen/${guide.slug}` },
     openGraph: {
       title: `${title} · CareerPack`,
@@ -190,6 +205,8 @@ export default async function CountryGuidePage({ params }: PageProps) {
 
   const isJapanGuide = guide.country === "JP" && guide.slug === "jepang";
   const requiredCount = guide.documents.filter((d) => d.required).length;
+  const { singapore } = guide;
+  const pending = singapore?.reviewed === false;
   const optionalCount = guide.documents.length - requiredCount;
   const groups = groupByCategory(guide.documents);
   const url = `${SITE_URL}/dokumen/${guide.slug}`;
@@ -234,7 +251,7 @@ export default async function CountryGuidePage({ params }: PageProps) {
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <JsonLd data={articleLd} />
+      {!pending && <JsonLd data={articleLd} />}
       <JsonLd data={breadcrumbLd} />
       <MarketingHeader />
 
@@ -271,7 +288,11 @@ export default async function CountryGuidePage({ params }: PageProps) {
               </h1>
             </div>
 
-            {guide.description && (
+            {pending ? (
+              <p role="status" className="mt-5 max-w-2xl rounded-xl border border-warning/40 bg-warning/5 p-4 leading-relaxed">
+                {pendingNotice}
+              </p>
+            ) : guide.description && (
               <p className="mt-5 max-w-2xl text-base leading-relaxed text-foreground/80 sm:text-lg">
                 {guide.description}
               </p>
@@ -280,19 +301,28 @@ export default async function CountryGuidePage({ params }: PageProps) {
             <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
               {isJapanGuide
                 ? "Referensi ini mencakup beberapa jalur visa. Tidak semua dokumen berlaku untuk setiap pemohon. Cek ketentuan jalur, sektor, dan pemberi kerja sebelum mengurus berkas."
+                : singapore
+                ? "Label “Wajib” menandai berkas dalam ceklis persiapan. Syarat resmi bergantung pada jenis izin dan tahap pengajuan."
                 : "Berikut daftar berkas yang biasa diminta, dikelompokkan per kategori. Tiap entri mencantumkan instansi penerbit dan masa berlaku bila datanya tersedia, serta ditandai wajib atau tambahan."}
             </p>
 
             <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-3">
               <div>
                 <dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
-                  Total dokumen
+                  {pending ? "Entri ditampilkan" : "Total dokumen"}
                 </dt>
                 <dd className="font-display text-2xl font-semibold">
                   {guide.documents.length}
                 </dd>
               </div>
-              {!isJapanGuide && (
+              {singapore ? singapore.counts.map(({ label, count }) => (
+                <div key={label}>
+                  <dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
+                    {label}
+                  </dt>
+                  <dd className="font-display text-2xl font-semibold">{count}</dd>
+                </div>
+              )) : !isJapanGuide && (
                 <>
                   <div>
                     <dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
@@ -346,7 +376,7 @@ export default async function CountryGuidePage({ params }: PageProps) {
                 <div className="mt-3 border-t border-warning/20 pt-3 text-sm text-foreground/80">
                   {guide.lastVerified && (
                     <p>
-                      {isJapanGuide ? "Tanggal verifikasi template sebelumnya: " : "Data pada halaman ini diverifikasi terakhir pada "}
+                      {isJapanGuide ? "Tanggal verifikasi template sebelumnya: " : singapore ? "Tanggal tinjauan umum " : "Data pada halaman ini diverifikasi terakhir pada "}
                       <span className="font-medium text-foreground">
                         {new Date(guide.lastVerified).toLocaleDateString("id-ID", {
                           day: "numeric",
@@ -420,8 +450,18 @@ export default async function CountryGuidePage({ params }: PageProps) {
                     {categoryLabel(group.category)}
                   </h2>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {group.documents.length} dokumen
-                    {!isJapanGuide && (<> · {group.documents.filter((d) => d.required).length} wajib</>)}
+                    {singapore ? (
+                      <>
+                        {group.documents.length} dokumen
+                        {!group.documents.some((doc) => singapore.labels.has(doc.id)) &&
+                          ` · ${group.documents.filter((d) => d.required).length} wajib di ceklis`}
+                      </>
+                    ) : (
+                      <>
+                        {group.documents.length} dokumen
+                        {!isJapanGuide && (<> · {group.documents.filter((d) => d.required).length} wajib</>)}
+                      </>
+                    )}
                   </p>
                 </header>
 
@@ -430,7 +470,7 @@ export default async function CountryGuidePage({ params }: PageProps) {
                     <li
                       key={doc.id}
                       className={
-                        !isJapanGuide && doc.required
+                        !isJapanGuide && !singapore?.labels.has(doc.id) && doc.required
                           ? "rounded-2xl border border-brand/25 bg-card p-5"
                           : "rounded-2xl border border-dashed border-border bg-card/50 p-5"
                       }
@@ -442,6 +482,10 @@ export default async function CountryGuidePage({ params }: PageProps) {
                         {isJapanGuide ? (
                           <Badge variant="outline" className="text-muted-foreground">
                             Cek persyaratan jalur
+                          </Badge>
+                        ) : singapore?.labels.has(doc.id) ? (
+                          <Badge variant="secondary">
+                            {singapore.labels.get(doc.id)}
                           </Badge>
                         ) : doc.required ? (
                           <Badge className="gap-1 border border-brand/30 bg-brand-muted text-brand-muted-foreground">
@@ -461,9 +505,22 @@ export default async function CountryGuidePage({ params }: PageProps) {
                         </p>
                       )}
 
-                      <p className="mt-2 text-sm leading-relaxed text-foreground/80">
-                        {doc.description}
-                      </p>
+                      {singapore?.reviewed && doc.id === "sg-employment-pass" ? (
+                        doc.description.split("\n\n").map((paragraph, index) => (
+                          <div className="mt-4" key={paragraph}>
+                            <h4 className="text-sm font-semibold">
+                              {index === 0 ? "Kelayakan EP" : "Permohonan, IPA, dan mulai bekerja"}
+                            </h4>
+                            <p className="mt-1 text-sm leading-relaxed text-foreground/80">
+                              {paragraph}
+                            </p>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="mt-2 text-sm leading-relaxed text-foreground/80">
+                          {doc.description}
+                        </p>
+                      )}
 
                       {(doc.issuingAuthority || doc.validityYears) && (
                         <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
@@ -521,7 +578,7 @@ export default async function CountryGuidePage({ params }: PageProps) {
         </article>
 
         {/* CTA */}
-        <section className="border-t border-border bg-muted">
+        {!pending && <section className="border-t border-border bg-muted">
           <div className="mx-auto max-w-4xl px-4 py-14 text-center sm:px-6 lg:px-8">
             <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
               {isJapanGuide ? "Kelola ceklis pribadi Anda" : "Jadikan ini ceklis pribadi Anda"}
@@ -539,7 +596,7 @@ export default async function CountryGuidePage({ params }: PageProps) {
               <Link href="/login">Mulai Gratis</Link>
             </Button>
           </div>
-        </section>
+        </section>}
       </main>
 
       <MarketingFooter />

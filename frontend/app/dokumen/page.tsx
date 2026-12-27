@@ -185,9 +185,11 @@ export default async function DokumenIndexPage() {
                       </h3>
                     </div>
 
-                    {guide.description && (
+                    {(guide.country === "SG" || guide.description) && (
                       <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-foreground/75">
-                        {guide.description}
+                        {guide.country === "SG"
+                          ? "Periksa ketentuan sesuai izin kerja yang Anda tuju dan tahap pengajuan."
+                          : guide.description}
                       </p>
                     )}
 
@@ -202,6 +204,11 @@ export default async function DokumenIndexPage() {
                           <>
                             <dt className="sr-only">Persyaratan</dt>
                             <dd>Sesuai jalur visa</dd>
+                          </>
+                        ) : guide.country === "SG" ? (
+                          <>
+                            <dt className="sr-only">Persyaratan dokumen</dt>
+                            <dd>Sesuai jenis izin</dd>
                           </>
                         ) : (
                           <>
