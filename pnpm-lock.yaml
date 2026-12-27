@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  '@node-minify/terser@10.5.0>terser': 5.51.4
+
 patchedDependencies:
   next@16.5.3:
     hash: e145e5f2ebecc95e1b4e4610db57211ece2608e4d2b1ccc58fc8b3ade02ecaae
@@ -43,7 +46,7 @@ importers:
         version: 2.13.1
       vitest:
         specifier: ^4.1.12
-        version: 4.1.12(@types/node@24.10.13)(@vitest/coverage-v8@4.1.12)(vite@8.1.7(@types/node@24.10.13)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.46.0)(yaml@2.9.1))
+        version: 4.1.12(@types/node@24.10.13)(@vitest/coverage-v8@4.1.12)(vite@8.1.7(@types/node@24.10.13)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.4)(yaml@2.9.1))
 
   frontend:
     dependencies:
@@ -4923,8 +4926,8 @@ packages:
     engines: {node: '>=14.0.0'}
     hasBin: true
 
-  terser@5.46.0:
-    resolution: {integrity: sha512-jTwoImyr/QbOWFFso3YoU3ik0jBBDJ6JTOQiy/J2YxVJdZCc+5u7skhNwiOR3FQIygFqVUPHl7qbbxtjW2K3Qg==}
+  terser@5.51.4:
+    resolution: {integrity: sha512-VPi1CkDvCWLGUVIToctNBG+NdHbSXwOPjHJnQ3pdB0XknaldnI76wSkAFOGxV2ZdkzOP5d6gpQ5c58XvDghRvw==}
     engines: {node: '>=10'}
     hasBin: true
 
@@ -5921,7 +5924,7 @@ snapshots:
       dotenv: 16.3.1
       undici: 8.13.1
     optionalDependencies:
-      vitest: 4.1.12(@types/node@24.10.13)(@vitest/coverage-v8@4.1.12)(vite@8.1.7(@types/node@24.10.13)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.46.0)(yaml@2.9.1))
+      vitest: 4.1.12(@types/node@24.10.13)(@vitest/coverage-v8@4.1.12)(vite@8.1.7(@types/node@24.10.13)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.4)(yaml@2.9.1))
 
   '@convex-dev/auth@0.0.100(@auth/core@0.41.3)(convex@1.51.2(react@19.2.4))(react@19.2.4)':
     dependencies:
@@ -6643,7 +6646,7 @@ snapshots:
   '@node-minify/terser@10.5.0':
     dependencies:
       '@node-minify/utils': 10.5.0
-      terser: 5.46.0
+      terser: 5.51.4
 
   '@node-minify/utils@10.5.0':
     dependencies:
@@ -7917,7 +7920,7 @@ snapshots:
       obug: 2.1.1
       std-env: 4.1.0
       tinyrainbow: 3.1.0
-      vitest: 4.1.12(@types/node@24.10.13)(@vitest/coverage-v8@4.1.12)(vite@8.1.7(@types/node@24.10.13)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.46.0)(yaml@2.9.1))
+      vitest: 4.1.12(@types/node@24.10.13)(@vitest/coverage-v8@4.1.12)(vite@8.1.7(@types/node@24.10.13)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.4)(yaml@2.9.1))
 
   '@vitest/expect@4.1.12':
     dependencies:
@@ -7928,13 +7931,13 @@ snapshots:
       chai: 6.3.0
       tinyrainbow: 3.1.0
 
-  '@vitest/mocker@4.1.12(vite@8.1.7(@types/node@24.10.13)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.46.0)(yaml@2.9.1))':
+  '@vitest/mocker@4.1.12(vite@8.1.7(@types/node@24.10.13)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.4)(yaml@2.9.1))':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 8.1.7(@types/node@24.10.13)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.46.0)(yaml@2.9.1)
+      vite: 8.1.7(@types/node@24.10.13)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.4)(yaml@2.9.1)
 
   '@vitest/pretty-format@4.1.12':
     dependencies:
@@ -10392,7 +10395,7 @@ snapshots:
       - tsx
       - yaml
 
-  terser@5.46.0:
+  terser@5.51.4:
     dependencies:
       '@jridgewell/source-map': 0.3.11
       acorn: 8.16.0
@@ -10608,7 +10611,7 @@ snapshots:
       d3-time: 3.1.0
       d3-timer: 3.0.1
 
-  vite@8.1.7(@types/node@24.10.13)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.46.0)(yaml@2.9.1):
+  vite@8.1.7(@types/node@24.10.13)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.4)(yaml@2.9.1):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -10620,13 +10623,13 @@ snapshots:
       esbuild: 0.28.2
       fsevents: 2.3.3
       jiti: 1.21.7
-      terser: 5.46.0
+      terser: 5.51.4
       yaml: 2.9.1
 
-  vitest@4.1.12(@types/node@24.10.13)(@vitest/coverage-v8@4.1.12)(vite@8.1.7(@types/node@24.10.13)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.46.0)(yaml@2.9.1)):
+  vitest@4.1.12(@types/node@24.10.13)(@vitest/coverage-v8@4.1.12)(vite@8.1.7(@types/node@24.10.13)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.4)(yaml@2.9.1)):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@8.1.7(@types/node@24.10.13)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.46.0)(yaml@2.9.1))
+      '@vitest/mocker': 4.1.12(vite@8.1.7(@types/node@24.10.13)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.4)(yaml@2.9.1))
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -10643,7 +10646,7 @@ snapshots:
       tinyexec: 1.1.1
       tinyglobby: 0.2.15
       tinyrainbow: 3.1.0
-      vite: 8.1.7(@types/node@24.10.13)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.46.0)(yaml@2.9.1)
+      vite: 8.1.7(@types/node@24.10.13)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.4)(yaml@2.9.1)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 24.10.13

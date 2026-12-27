@@ -3,3 +3,7 @@ packages:
 
 patchedDependencies:
   next@16.5.3: patches/next@16.5.3.patch
+
+# GHSA-6jpm-p5cq-9q44. Remove when OpenNext's wrapper pins a fixed Terser.
+overrides:
+  '@node-minify/terser@10.5.0>terser': 5.51.4
