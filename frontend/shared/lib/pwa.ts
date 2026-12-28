@@ -76,6 +76,8 @@ export function subscribePWAInstall(fn: () => void): () => void {
   };
 }
 
+let registrationScheduled = false;
+
 export function registerServiceWorker(): void {
   if (typeof window === "undefined") return;
   if (!("serviceWorker" in navigator)) return;
@@ -84,11 +86,18 @@ export function registerServiceWorker(): void {
   const { protocol, hostname } = window.location;
   const isSecure =
     protocol === "https:" || hostname === "localhost" || hostname === "127.0.0.1";
-  if (!isSecure) return;
+  if (!isSecure || registrationScheduled) return;
 
-  window.addEventListener("load", () => {
+  // RegisterSW and install buttons may mount on either side of window.load.
+  registrationScheduled = true;
+  const register = () => {
     navigator.serviceWorker
       .register("/sw.js", { scope: "/" })
-      .catch((err) => console.warn("[PWA] registrasi service worker gagal:", err));
-  });
+      .catch((err) => {
+        registrationScheduled = false;
+        console.warn("[PWA] registrasi service worker gagal:", err);
+      });
+  };
+  if (document.readyState === "complete") register();
+  else window.addEventListener("load", register, { once: true });
 }
