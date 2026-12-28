@@ -6,7 +6,7 @@
 // purges any cache whose name doesn't match. Keep the suffix in lockstep
 // with deploys; "-vN" or a date hash both work.
 
-const CACHE = "careerpack-v25-2026-09-18-sw-response";
+const CACHE = "careerpack-v26-2026-12-28-flight";
 const PRECACHE = [
   "/",
   "/offline",
@@ -21,14 +21,22 @@ const PRECACHE = [
   "/brand/mark-mono-dark.svg",
 ];
 
+function canStore(response) {
+  return response.ok && response.type === "basic" &&
+    !/(?:^|,)\s*(?:private|no-store|no-cache)\b/i.test(response.headers.get("Cache-Control") || "") &&
+    !/^text\/x-component\b/i.test(response.headers.get("Content-Type") || "");
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(PRECACHE).catch(() => null))
+    caches.open(CACHE).then((cache) =>
+      Promise.allSettled(PRECACHE.map(async (path) => {
+        const response = await fetch(path, { credentials: "omit" });
+        if (canStore(response)) await cache.put(path, response);
+      }))
+    )
   );
-  // We DO NOT call self.skipWaiting() unconditionally any more —
-  // the SWUpdatePrompt component prompts the user to reload, then
-  // posts a SKIP_WAITING message which we handle below. That way
-  // open tabs aren't surprised by a mid-session asset swap.
+  // SWUpdatePrompt coordinates SKIP_WAITING and the guarded reload.
 });
 
 self.addEventListener("message", (event) => {
@@ -40,7 +48,7 @@ self.addEventListener("message", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => /^careerpack-v\d+-/.test(k) && k !== CACHE).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -56,16 +64,27 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
 
-  // Never cache Next.js data, API, or auth-sensitive endpoints. They
-  // must always hit the network so realtime queries / auth tokens stay
-  // fresh.
+  // The same Flight key can span Next builds. Never use the asset cache
+  // for App Router data, including prefetches and header-only requests.
   if (
+    url.searchParams.has("_rsc") ||
+    request.headers.has("RSC") ||
+    request.headers.has("Next-Router-State-Tree") ||
+    request.headers.has("Next-Router-Prefetch") ||
+    request.headers.has("Next-Router-Segment-Prefetch") ||
+    request.headers.has("Authorization") ||
+    /\btext\/x-component\b/i.test(request.headers.get("Accept") || "") ||
+    request.cache === "no-store" ||
+    url.pathname === "/api" ||
     url.pathname.startsWith("/api/") ||
     url.pathname.startsWith("/_next/data/") ||
     url.pathname.startsWith("/_next/image")
   ) {
     return;
   }
+
+  // Keep reads scoped to this release, even while the old cache is retiring.
+  const match = (key) => caches.match(key, { cacheName: CACHE });
 
   // Navigation requests: network-first, falling back to a cached
   // response, then the precached `/offline` page if neither works. This
@@ -76,17 +95,17 @@ self.addEventListener("fetch", (event) => {
       fetch(request)
         .then((response) => {
           // Cache successful navigations so the same URL works offline next time.
-          if (response && response.ok && response.type === "basic") {
+          if (canStore(response)) {
             const copy = response.clone();
             event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)));
           }
           return response;
         })
         .catch(async () => {
-          const cached = await caches.match(request);
+          const cached = await match(request);
           if (cached) return cached;
 
-          const offline = await caches.match("/offline");
+          const offline = await match("/offline");
           return offline || Response.error();
         }),
     );
@@ -98,10 +117,10 @@ self.addEventListener("fetch", (event) => {
   // must still resolve to a Response: returning undefined from respondWith()
   // causes "Failed to convert value to 'Response'" in the browser.
   event.respondWith(
-    caches.match(request).then((cached) => {
+    match(request).then((cached) => {
       const networkFetch = fetch(request)
         .then((response) => {
-          if (response && response.ok && response.type === "basic") {
+          if (canStore(response)) {
             const copy = response.clone();
             event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)));
           }
