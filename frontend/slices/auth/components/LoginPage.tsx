@@ -219,7 +219,7 @@ export function LoginPage() {
                     description: 'Mengarahkan ke dashboard (data akan dihapus saat logout).',
                     duration: 3000,
                 });
-                router.push('/dashboard');
+                router.push(destination());
             } else {
                 showError(result.error);
             }

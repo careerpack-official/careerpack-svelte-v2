@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { api } from "../../convex/_generated/api";
-import { publicContentList } from "@/shared/lib/publicContentQuery";
+import { singaporeGuide } from "./dokumen/singaporeGuide";
+import { publicContentList, publicContentQuery } from "@/shared/lib/publicContentQuery";
 
 /**
  * Sitemap.xml emitted at /sitemap.xml.
@@ -45,7 +46,6 @@ type SlugRow = { slug?: unknown };
 function toEntries(
   rows: unknown[],
   prefix: string,
-  lastModified: Date,
   changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"],
   priority: number,
 ): MetadataRoute.Sitemap {
@@ -59,7 +59,6 @@ function toEntries(
     seen.add(slug);
     entries.push({
       url: `${SITE_URL}${prefix}${slug}`,
-      lastModified,
       changeFrequency,
       priority,
     });
@@ -68,11 +67,9 @@ function toEntries(
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date();
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: `${SITE_URL}/`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 1,
     },
@@ -80,25 +77,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // These are the pages we actually want ranking for informational queries.
     {
       url: `${SITE_URL}/dokumen`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: `${SITE_URL}/roadmap`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: `${SITE_URL}/privacy`,
-      lastModified: now,
       changeFrequency: "yearly",
       priority: 0.3,
     },
     {
       url: `${SITE_URL}/terms`,
-      lastModified: now,
       changeFrequency: "yearly",
       priority: 0.3,
     },
@@ -120,11 +113,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ),
   ]);
 
+  // The summary cannot distinguish stale SG rows from reviewed rows.
+  // Match the public page's noindex decision without blocking other countries.
+  const isSingapore = (row: unknown) =>
+    row === "singapura" || (row as SlugRow | null)?.slug === "singapura";
+  let guides = guideRows;
+  if (guideRows.some(isSingapore)) {
+    const sg = await publicContentQuery(
+      (client) => client.query(api.documents.queries.getPublicCountryGuide, { slug: "singapura" }),
+      null,
+    );
+    if (!Array.isArray(sg?.documents) || !singaporeGuide(sg)?.reviewed) {
+      guides = guideRows.filter((row) => !isSingapore(row));
+    }
+  }
+
   return [
     ...staticRoutes,
     // Curated evergreen content ranks above user profiles.
-    ...toEntries(guideRows, "/dokumen/", now, "monthly", 0.8),
-    ...toEntries(roadmapRows, "/roadmap/", now, "monthly", 0.8),
-    ...toEntries(profileRows, "/", now, "monthly", 0.7),
+    ...toEntries(guides, "/dokumen/", "monthly", 0.8),
+    ...toEntries(roadmapRows, "/roadmap/", "monthly", 0.8),
+    ...toEntries(profileRows, "/", "monthly", 0.7),
   ];
 }

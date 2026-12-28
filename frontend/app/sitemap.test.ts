@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getFunctionName } from "convex/server";
 import { api } from "../../convex/_generated/api";
+import { SG_DOCS } from "../../convex/_seeds/documents/sg";
 import sitemap from "./sitemap";
 
 /**
@@ -35,6 +36,7 @@ vi.mock("convex/browser", () => ({
 }));
 
 const PROFILES = getFunctionName(api.profile.queries.listIndexableSlugs);
+const DETAIL = getFunctionName(api.documents.queries.getPublicCountryGuide);
 const GUIDES = getFunctionName(api.documents.queries.listPublicCountryGuides);
 const ROADMAPS = getFunctionName(api.roadmap.queries.listPublicRoadmaps);
 
@@ -48,6 +50,7 @@ const STATIC_URLS = [
 
 /** Every source healthy, with the shapes the data contract promises. */
 function stubHappyPath() {
+  responses.set(DETAIL, () => ({ ...SG_DOCS, isSystem: true }));
   responses.set(PROFILES, () => ["rahman", "casa"]);
   responses.set(GUIDES, () => [
     { slug: "singapura", country: "SG", countryLabel: "Singapura" },
@@ -72,6 +75,18 @@ afterEach(() => {
 });
 
 describe("sitemap", () => {
+  it.each(["stale", "offline"])("omits only Singapore on %s detail", async (mode) => {
+    stubHappyPath();
+    responses.set(DETAIL, () => {
+      if (mode === "offline") throw new Error("fixture unavailable");
+      return { ...SG_DOCS, isSystem: true, description: "previous version" };
+    });
+    const urls = (await sitemap()).map((e) => e.url);
+    expect(urls).not.toContain("https://careerpack.org/dokumen/singapura");
+    expect(urls).toContain("https://careerpack.org/dokumen/korea-selatan");
+    expect(urls).toContain("https://careerpack.org/rahman");
+  });
+
   it("lists the static routes plus every dynamic entry", async () => {
     stubHappyPath();
     const urls = (await sitemap()).map((e) => e.url);
@@ -85,6 +100,18 @@ describe("sitemap", () => {
       "https://careerpack.org/rahman",
       "https://careerpack.org/casa",
     ]);
+  });
+
+  it("omits lastModified when meaningful content modification dates are unavailable", async () => {
+    stubHappyPath();
+    const full = await sitemap();
+    expect(full.length).toBeGreaterThan(STATIC_URLS.length);
+    expect(full.every((entry) => !("lastModified" in entry))).toBe(true);
+
+    responses.clear();
+    const fallback = await sitemap();
+    expect(fallback.map((entry) => entry.url)).toEqual(STATIC_URLS);
+    expect(fallback.every((entry) => !("lastModified" in entry))).toBe(true);
   });
 
   it("ranks the content hubs above the legal pages and below the landing page", async () => {

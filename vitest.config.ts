@@ -18,6 +18,7 @@ export default defineConfig({
     // suite sat in frontend/app/ passing zero tests while reporting success.
     include: [
       "convex/**/*.test.ts",
+      "scripts/*.test.mjs",
       "frontend/{shared,slices,app}/**/*.test.{ts,tsx}",
     ],
     // 5s (the default) is not enough for the convex-test files. `convexTest()`
@@ -39,6 +40,7 @@ export default defineConfig({
       // — admin/webhooks, notifications, matcher, profile, engine, calendar,
       // data-table, branding/roadmap slices). Never list convex/_generated.
       include: [
+        "scripts/check-worker-assets.mjs",
         "convex/_shared/**/*.ts",
         "convex/admin/**/*.ts",
         "convex/notifications/**/*.ts",

@@ -64,7 +64,7 @@ const DEPTH_CLASSES = [
 // `text-left` because these are <button>s: the UA centers button text, and the
 // caption strip would otherwise sit centered under left-aligned artwork.
 const CARD_BASE =
-  "group/card absolute inset-x-0 top-0 block rounded-2xl bg-card p-2 text-left ring-1 ring-border transition-[transform,box-shadow] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+  "group/card absolute inset-x-0 aria-disabled:cursor-wait top-0 block rounded-2xl bg-card p-2 text-left ring-1 ring-border transition-[transform,box-shadow] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 
 /**
  * The illustrations are transparent and their base surface is `fill-card`, so
@@ -157,9 +157,8 @@ export function HeroCardDeck({ onDemo, isDemoLoading }: HeroCardDeckProps) {
 
   return (
     <div
-      // pb-20 (not pb-16): the extra 16px is the clear strip the pause control
-      // sits in, below where the deepest fanned card can ever reach.
-      className="group/deck relative mx-auto w-full max-w-[26rem] px-5 pb-20 pt-6 sm:px-8 lg:max-w-none"
+      // pb-28 reserves a clear strip for the larger pause control.
+      className="group/deck relative mx-auto w-full max-w-[26rem] px-5 pb-28 pt-6 motion-reduce:pb-20 sm:px-8 lg:max-w-none"
       // React's onFocus/onBlur bubble (focusin/focusout), so tabbing into any
       // card pauses the shuffle the same way hovering does.
       onMouseEnter={() => setPaused(true)}
@@ -169,7 +168,7 @@ export function HeroCardDeck({ onDemo, isDemoLoading }: HeroCardDeckProps) {
     >
       {/* Sizing box only — cards are absolute, so this is what gives the deck
           its height in flow. 16/10 against the card's 16/9 artwork leaves room
-          for the caption strip and the frame padding; the wrapper's pb-20
+          for the caption strip and the frame padding; the wrapper's pb-28
           absorbs the remainder plus the deepest card's fanned drop. */}
       <div className="relative aspect-[16/10] w-full">
         {CARDS.map((card, index) => {
@@ -178,9 +177,11 @@ export function HeroCardDeck({ onDemo, isDemoLoading }: HeroCardDeckProps) {
           return (
             <button
               key={card.label}
+              aria-label={`${card.label} · Buka demo dengan data contoh`}
               type="button"
-              onClick={onDemo}
-              disabled={isDemoLoading}
+              onClick={isDemoLoading ? undefined : onDemo}
+              aria-disabled={isDemoLoading}
+              aria-busy={isDemoLoading}
               className={cn(CARD_BASE, DEPTH_CLASSES[depth])}
               style={CARD_TRANSITION}
               // Promote the focused card to the front. The fan-out is `sm:`-only,
@@ -205,7 +206,7 @@ export function HeroCardDeck({ onDemo, isDemoLoading }: HeroCardDeckProps) {
                   depth === 0 ? "opacity-100" : "opacity-0",
                 )}
               >
-                {card.label}
+                <span className="min-w-0 [overflow-wrap:anywhere]">{card.label}</span>
                 <ArrowUpRight
                   aria-hidden
                   className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-hover/card:-translate-y-0.5 group-hover/card:translate-x-0.5"
@@ -224,7 +225,7 @@ export function HeroCardDeck({ onDemo, isDemoLoading }: HeroCardDeckProps) {
         type="button"
         onClick={() => setStopped((current) => !current)}
         aria-label={stopped ? "Lanjutkan pergantian kartu" : "Jeda pergantian kartu"}
-        className="absolute bottom-1 right-1 z-40 inline-flex h-7 w-7 items-center justify-center rounded-full bg-background/80 text-muted-foreground shadow-sm ring-1 ring-border backdrop-blur transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:hidden sm:right-3"
+        className="absolute bottom-0 right-1 z-40 inline-flex h-11 w-11 items-center justify-center rounded-full bg-background/80 text-muted-foreground shadow-sm ring-1 ring-border backdrop-blur transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:hidden sm:right-3"
       >
         {stopped ? (
           <Play className="h-3 w-3" aria-hidden />
