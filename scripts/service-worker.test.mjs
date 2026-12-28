@@ -95,7 +95,9 @@ it("isolates releases, preserves unrelated caches and keeps the offline fallback
   await sw.dispatch("activate");
   expect(sw.caches.delete.mock.calls).toEqual([[sw.old]]);
   sw.fetch.mockRejectedValue(Error("offline"));
-  expect((await sw.get("/new", {}, { mode: "navigate" })).body).toBe("/offline");
+  const fallback = await sw.get("/new", {}, { mode: "navigate" });
+  expect(fallback).toBe(sw.rows.get(origin + "/offline"));
+  expect(await fallback.text()).toContain("Tidak ada koneksi internet");
   for (const [, options] of sw.caches.match.mock.calls) expect(options.cacheName).toBe(current);
 });
 
@@ -107,4 +109,31 @@ it("keeps public assets available offline and refreshes navigations online", asy
   sw.rows.set(origin + "/docs", payload("stale"));
   expect((await sw.get("/docs", {}, { mode: "navigate" })).body).toBe("new");
   expect(sw.rows.get(origin + "/docs").body).toBe("new");
+});
+
+it("keeps the offline page independent of Next chunks even after an online visit", async () => {
+  const sw = serviceWorker();
+  await sw.dispatch("install");
+  expect(sw.fetch.mock.calls.some(([path]) => path === "/offline")).toBe(false);
+  const page = sw.rows.get(origin + "/offline");
+  expect(page.headers.get("Content-Type")).toMatch(/^text\/html/);
+  expect(page.headers.get("Content-Security-Policy")).toContain("default-src 'none'");
+  const html = await page.clone().text();
+  expect(html).not.toMatch(/<script|src=|_next|url\(/i);
+  expect(html).toContain('<a href="">Coba lagi</a>');
+
+  sw.fetch.mockResolvedValue(payload("Next page"));
+  expect((await sw.get("/offline", {}, { mode: "navigate" })).body).toBe("Next page");
+  await sw.get("/offline");
+  expect(sw.rows.get(origin + "/offline")).toBe(page);
+});
+
+it("can retry the requested URL without embedding it if storage was evicted", async () => {
+  const sw = serviceWorker();
+  sw.fetch.mockRejectedValue(Error("offline"));
+  const fallback = await sw.get("/docs?private=synthetic", {}, { mode: "navigate" });
+  expect(fallback.status).toBe(200);
+  const html = await fallback.text();
+  expect(html).toContain('<a href="">Coba lagi</a>');
+  expect(html).not.toContain("synthetic");
 });

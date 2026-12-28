@@ -6,10 +6,11 @@
 // purges any cache whose name doesn't match. Keep the suffix in lockstep
 // with deploys; "-vN" or a date hash both work.
 
-const CACHE = "careerpack-v26-2026-12-28-flight";
+const CACHE = "careerpack-v26-2026-12-28-offline";
+const OFFLINE = "/offline";
 const PRECACHE = [
   "/",
-  "/offline",
+  OFFLINE,
   "/manifest.webmanifest",
   "/icon.png",
   "/apple-touch-icon.png",
@@ -21,6 +22,40 @@ const PRECACHE = [
   "/brand/mark-mono-dark.svg",
 ];
 
+// The Next /offline route hydrates and needs a route-specific JS chunk. A
+// missing chunk can trigger stale-bundle recovery and clear caches mid-outage.
+// Keep the fallback self-contained. An empty href retries the original URL.
+function offlinePage() {
+  return new Response(`<!doctype html>
+<html lang="id"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Offline · CareerPack</title>
+<style>
+  body { margin: 0; font: 1rem/1.6 system-ui,sans-serif; color: #142f2d; background: #f4faf8; }
+  main { min-height: 100vh; min-height: 100svh; display: grid; place-content: center;
+    box-sizing: border-box; padding: 1.5rem; max-width: 28rem; margin: auto; }
+  b { color: #006658; }
+  h1 { margin: 1.25rem 0 0; font-size: clamp(1.7rem,6vw,2.25rem); line-height: 1.2; }
+  p { margin: .85rem 0 1.5rem; }
+  a { justify-self: start; padding: .75rem 1.5rem; border-radius: .65rem;
+    background: #006658; color: white; text-decoration: none; font-weight: 650; }
+  a:focus-visible { outline: 3px solid currentColor; outline-offset: -6px; }
+</style></head>
+<body><main><b>CareerPack</b>
+<h1>Tidak ada koneksi internet</h1>
+<p>Halaman ini belum tersedia offline. Setelah terhubung, coba buka lagi halaman ini.</p>
+<a href="">Coba lagi</a>
+</main></body></html>`, {
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      "Referrer-Policy": "no-referrer",
+    },
+  });
+}
+
 function canStore(response) {
   return response.ok && response.type === "basic" &&
     !/(?:^|,)\s*(?:private|no-store|no-cache)\b/i.test(response.headers.get("Cache-Control") || "") &&
@@ -31,6 +66,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE).then((cache) =>
       Promise.allSettled(PRECACHE.map(async (path) => {
+        if (path === OFFLINE) return cache.put(path, offlinePage());
         const response = await fetch(path, { credentials: "omit" });
         if (canStore(response)) await cache.put(path, response);
       }))
@@ -95,7 +131,7 @@ self.addEventListener("fetch", (event) => {
       fetch(request)
         .then((response) => {
           // Cache successful navigations so the same URL works offline next time.
-          if (canStore(response)) {
+          if (url.pathname !== OFFLINE && canStore(response)) {
             const copy = response.clone();
             event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)));
           }
@@ -105,8 +141,7 @@ self.addEventListener("fetch", (event) => {
           const cached = await match(request);
           if (cached) return cached;
 
-          const offline = await match("/offline");
-          return offline || Response.error();
+          return (await match(OFFLINE)) || offlinePage();
         }),
     );
     return;
@@ -120,7 +155,7 @@ self.addEventListener("fetch", (event) => {
     match(request).then((cached) => {
       const networkFetch = fetch(request)
         .then((response) => {
-          if (canStore(response)) {
+          if (url.pathname !== OFFLINE && canStore(response)) {
             const copy = response.clone();
             event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)));
           }
