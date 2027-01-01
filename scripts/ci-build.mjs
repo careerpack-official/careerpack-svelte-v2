@@ -82,7 +82,7 @@ assert.equal(rejected, 0, "Unexpected request during prerender");
 assert.deepEqual(seen, new Set(queries.keys()));
 const xml = await readFile("frontend/.next/server/app/sitemap.xml.body", "utf8");
 const locations = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => match[1]);
-const paths = ["/", "/dokumen", "/roadmap", "/privacy", "/terms", "/" + marker,
+const paths = ["/", "/en", "/dokumen", "/roadmap", "/privacy", "/terms", "/" + marker,
   ...guides.map(({ slug }) => "/dokumen/" + slug)];
 assert.deepEqual(locations.sort(), paths.map((path) => "https://careerpack.org" + path).sort());
 assert.doesNotMatch(xml, /<lastmod\b/);
