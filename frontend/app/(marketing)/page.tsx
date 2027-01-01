@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 // import Script from "next/script";
 // import { createElement } from "react";
 
-import { LandingLiveChat } from "@/shared/components/LandingLiveChat";
+import { LANDING_LANGUAGES } from "@/shared/lib/languageAlternates";
 import { JsonLd } from "@/shared/components/seo/JsonLd";
 import {
   AudienceSection,
@@ -34,7 +34,7 @@ const SITE_URL = "https://careerpack.org";
  * would tell Google that /dokumen/singapura is really the homepage.
  */
 export const metadata: Metadata = {
-  alternates: { canonical: "/" },
+  alternates: { canonical: "/", languages: LANDING_LANGUAGES },
 };
 
 /**
@@ -57,6 +57,11 @@ const ORGANIZATION_LD = {
     "CV ATS-friendly, roadmap karir, ceklis dokumen, asisten AI — satu paket untuk karir Anda.",
   sameAs: [],
   inLanguage: "id-ID",
+  parentOrganization: {
+    "@type": "Organization",
+    name: "Manef",
+    url: "https://manef.dev",
+  },
 };
 
 const WEBSITE_LD = {
@@ -196,7 +201,6 @@ export default async function LandingPage() {
 
   return (
     <>
-      <LandingLiveChat />
       <JsonLd data={ORGANIZATION_LD} />
       <JsonLd data={WEBSITE_LD} />
       <JsonLd data={SOFTWARE_APPLICATION_LD} />

@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -66,10 +67,11 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Keep `<html lang>` in sync so assistive tech switches voice/phonemes.
+  const pathname = usePathname();
   useEffect(() => {
     if (typeof document === "undefined") return;
-    document.documentElement.lang = locale === "en" ? "en" : "id";
-  }, [locale]);
+    document.documentElement.lang = pathname === "/en" || locale === "en" ? "en" : "id";
+  }, [locale, pathname]);
 
   const value = useMemo<LocaleCtx>(() => {
     const intlTag = locale === "en" ? "en-US" : "id-ID";

@@ -48,6 +48,8 @@ mengonfirmasi ke kedutaan atau perwakilan resmi negara tujuan.`;
 const MAIN_PAGES = `## Halaman Utama
 
 - [Beranda](${SITE_URL}/): Ringkasan seluruh alat CareerPack dan cara memulai gratis.
+- [English overview](https://careerpack.org/en): An overview of CareerPack in English.
+- [Manef](https://manef.dev): CareerPack is a product by Manef.
 - [Panduan Dokumen Kerja per Negara](${SITE_URL}/dokumen): Daftar dokumen yang biasa diminta untuk bekerja di tiap negara tujuan, dengan penanda wajib atau tambahan.
 - [Roadmap Skill](${SITE_URL}/roadmap): Kumpulan roadmap belajar bertahap per bidang karir, lengkap dengan estimasi jam.
 - [Kebijakan Privasi](${SITE_URL}/privacy): Data apa yang disimpan CareerPack dan bagaimana menghapusnya.

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { LANDING_LANGUAGES } from "@/shared/lib/languageAlternates";
 import { api } from "../../convex/_generated/api";
 import { publicContentList } from "@/shared/lib/publicContentQuery";
 
@@ -75,6 +76,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: now,
       changeFrequency: "weekly",
       priority: 1,
+      alternates: { languages: LANDING_LANGUAGES },
+    },
+    {
+      url: LANDING_LANGUAGES.en,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 1,
+      alternates: { languages: LANDING_LANGUAGES },
     },
     // Content hubs: below the landing page, well above the legal pages.
     // These are the pages we actually want ranking for informational queries.

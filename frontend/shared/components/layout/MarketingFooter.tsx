@@ -67,6 +67,15 @@ export function MarketingFooter() {
             Rahman Fakhru
           </a>.
         </p>
+        <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground text-center">
+          <p>
+            CareerPack is a product by{" "}
+            <a href="https://manef.dev" className="font-medium text-foreground underline underline-offset-4">Manef</a>
+          </p>
+          <Link href="/en" hrefLang="en" lang="en" className="font-medium text-foreground underline underline-offset-4">
+            English
+          </Link>
+        </div>
       </div>
     </footer>
   );
