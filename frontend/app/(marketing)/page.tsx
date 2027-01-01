@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 // Aktifkan lagi bersama bagian Tavus di bawah setelah saldo di-topup.
 // import Script from "next/script";
 // import { createElement } from "react";
@@ -22,20 +21,18 @@ import { MarketingLanding } from "./_components/MarketingLanding";
 const SITE_URL = "https://careerpack.org";
 
 /**
- * Canonical only. Title and description stay inherited from the root layout on
- * purpose — overriding them here would fork the site's one description string
- * into two places. Relative path is resolved against `metadataBase` (root
- * layout), same as /privacy and /terms.
+ * The homepage canonical is rendered explicitly as `https://careerpack.org/`
+ * below instead of via `metadata.alternates.canonical: "/"`. Next normalizes
+ * the root canonical to the bare origin (`https://careerpack.org`, no
+ * trailing slash), while `/sitemap.xml` lists `https://careerpack.org/`.
+ * Keeping both byte-identical avoids asking Google to reconcile two URLs for
+ * the same page.
  *
- * Without this the landing had no <link rel="canonical"> at all, so
- * `/?utm_source=…`, `/?fbclid=…` and the bare `/` were three URLs to Google.
- * Do NOT "fix" that by adding a canonical to the root layout instead: a layout
- * canonical cascades to every child route that does not set its own, which
- * would tell Google that /dokumen/singapura is really the homepage.
+ * Do NOT move this to the root layout: a layout canonical cascades to every
+ * child route that does not set its own, which would tell Google that
+ * /dokumen/singapura is really the homepage. Title and description stay
+ * inherited from the root layout on purpose.
  */
-export const metadata: Metadata = {
-  alternates: { canonical: "/" },
-};
 
 /**
  * The two hub link lists below are the only dynamic data on this page, and they
@@ -196,6 +193,7 @@ export default async function LandingPage() {
 
   return (
     <>
+      <link rel="canonical" href={`${SITE_URL}/`} />
       <LandingLiveChat />
       <JsonLd data={ORGANIZATION_LD} />
       <JsonLd data={WEBSITE_LD} />
