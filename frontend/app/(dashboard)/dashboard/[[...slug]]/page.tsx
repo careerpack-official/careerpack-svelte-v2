@@ -39,7 +39,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = await params;
   const pathname = slug?.length ? `/dashboard/${slug.join("/")}` : "/dashboard";
   const label = labelForPath(pathname);
-  return label ? { title: label } : {};
+  return {
+    ...(label ? { title: label } : {}),
+    // Restated per page (in addition to the layout) so even a future page
+    // metadata change cannot accidentally inherit the root layout's
+    // `index, follow`. No canonical and no JSON-LD on private app routes.
+    robots: { index: false, follow: false },
+  };
 }
 
 export default async function DashboardCatchAllPage({ params }: PageProps) {
