@@ -40,6 +40,7 @@ const ROADMAPS = getFunctionName(api.roadmap.queries.listPublicRoadmaps);
 
 const STATIC_URLS = [
   "https://careerpack.org/",
+  "https://careerpack.org/en",
   "https://careerpack.org/dokumen",
   "https://careerpack.org/roadmap",
   "https://careerpack.org/privacy",
