@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 // import Script from "next/script";
 // import { createElement } from "react";
 
-import { LandingLiveChat } from "@/shared/components/LandingLiveChat";
+import { LANDING_LANGUAGES } from "@/shared/lib/languageAlternates";
 import { JsonLd } from "@/shared/components/seo/JsonLd";
 import {
   AudienceSection,
@@ -22,19 +22,21 @@ import { MarketingLanding } from "./_components/MarketingLanding";
 const SITE_URL = "https://careerpack.org";
 
 /**
- * Canonical only. Title and description stay inherited from the root layout on
- * purpose — overriding them here would fork the site's one description string
- * into two places. Relative path is resolved against `metadataBase` (root
- * layout), same as /privacy and /terms.
+ * The homepage canonical is rendered explicitly as `https://careerpack.org/`
+ * below instead of via `metadata.alternates.canonical: "/"`. Next normalizes
+ * the root canonical to the bare origin (`https://careerpack.org`, no
+ * trailing slash), while `/sitemap.xml` lists `https://careerpack.org/`.
+ * Keeping both byte-identical avoids asking Google to reconcile two URLs for
+ * the same page. Only hreflang alternates live here so no second canonical is
+ * emitted. Title and description stay inherited from the root layout on
+ * purpose.
  *
- * Without this the landing had no <link rel="canonical"> at all, so
- * `/?utm_source=…`, `/?fbclid=…` and the bare `/` were three URLs to Google.
- * Do NOT "fix" that by adding a canonical to the root layout instead: a layout
- * canonical cascades to every child route that does not set its own, which
- * would tell Google that /dokumen/singapura is really the homepage.
+ * Do NOT move the canonical to the root layout: a layout canonical cascades to
+ * every child route that does not set its own, which would tell Google that
+ * /dokumen/singapura is really the homepage.
  */
 export const metadata: Metadata = {
-  alternates: { canonical: "/" },
+  alternates: { languages: LANDING_LANGUAGES },
 };
 
 /**
@@ -57,6 +59,11 @@ const ORGANIZATION_LD = {
     "CV ATS-friendly, roadmap karir, ceklis dokumen, asisten AI — satu paket untuk karir Anda.",
   sameAs: [],
   inLanguage: "id-ID",
+  parentOrganization: {
+    "@type": "Organization",
+    name: "Manef",
+    url: "https://manef.dev",
+  },
 };
 
 const WEBSITE_LD = {
@@ -196,7 +203,7 @@ export default async function LandingPage() {
 
   return (
     <>
-      <LandingLiveChat />
+      <link rel="canonical" href={`${SITE_URL}/`} />
       <JsonLd data={ORGANIZATION_LD} />
       <JsonLd data={WEBSITE_LD} />
       <JsonLd data={SOFTWARE_APPLICATION_LD} />
